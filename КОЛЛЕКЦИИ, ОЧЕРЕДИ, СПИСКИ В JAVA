@@ -1,0 +1,226 @@
+// Задание 1
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+public class TestArrayList {
+    public static void main(String[] args) {
+        // 1. Создание списка
+        ArrayList<String> states = new ArrayList<>();
+        // 2. Добавление элементов
+        states.add("Германия");
+        states.add("Франция");
+        states.add("Великобритания");
+        states.add("Испания");
+        states.add(1, "Италия");               // вставка по индексу
+
+        System.out.println("После добавления: " + states);
+        System.out.println("get(1) = " + states.get(1));
+        states.set(1, "Дания");                // замена по индексу
+        System.out.println("После set(1, Дания): " + states);
+
+        System.out.println("size = " + states.size());
+        System.out.println("contains(Германия) = " + states.contains("Германия"));
+        System.out.println("indexOf(Испания) = " + states.indexOf("Испания"));
+
+        // 3. Перебор
+        for (String s : states) System.out.println("  " + s);
+
+        // 4. Сортировка
+        states.sort(Comparator.naturalOrder());
+        System.out.println("После сортировки: " + states);
+
+        // 5. Удаление
+        states.remove("Германия");             // по объекту
+        states.remove(0);                      // по индексу
+        System.out.println("После удаления: " + states);
+
+        // 6. subList и toArray
+        List<String> sub = states.subList(0, Math.min(2, states.size()));
+        System.out.println("subList = " + sub);
+        Object[] arr = states.toArray();
+        System.out.println("toArray.length = " + arr.length);
+    }
+}
+
+// Задание 2
+import java.util.LinkedList;
+
+public class TestLinkedList {
+    public static void main(String[] args) {
+        LinkedList<String> states = new LinkedList<>();
+        states.add("Германия");
+        states.add("Франция");
+        states.addLast("Великобритания");   // в конец
+        states.addFirst("Испания");         // в начало
+        states.add(1, "Италия");            // по индексу
+
+        System.out.println("size = " + states.size());
+        System.out.println("get(1) = " + states.get(1));
+        states.set(1, "Дания");
+        System.out.println("Список: " + states);
+
+        if (states.contains("Германия"))
+            System.out.println("Содержит Германию");
+
+        states.remove("Германия");
+        states.removeFirst();               // удаление первого
+        states.removeLast();                // удаление последнего
+        System.out.println("После удалений: " + states);
+
+        // Работа с объектами пользовательского класса
+        LinkedList<Person> people = new LinkedList<>();
+        people.add(new Person("Mike"));
+        people.addFirst(new Person("Tom"));
+        people.addLast(new Person("Nick"));
+        people.remove(1);                   // удалить второй элемент
+
+        for (Person p : people) System.out.println("  " + p.getName());
+        System.out.println("Первый: " + people.getFirst().getName());
+        System.out.println("Последний: " + people.getLast().getName());
+
+        // Как очередь (Deque)
+        people.offerLast(new Person("Anna"));
+        Person polled = people.pollFirst();
+        System.out.println("pollFirst -> " + polled.getName());
+        System.out.println("Итог: " + people);
+    }
+}
+
+class Person {
+    private final String name;
+    public Person(String name) { this.name = name; }
+    public String getName() { return name; }
+    @Override public String toString() { return "Person{" + name + "}"; }
+}
+
+// Задание 3
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+
+public class MyArrayList<E> implements Iterable<E> {
+    private Object[] data;
+    private int size;
+    private static final int DEFAULT_CAPACITY = 10;
+
+    public MyArrayList() { this(DEFAULT_CAPACITY); }
+    public MyArrayList(int capacity) {
+        if (capacity < 0) throw new IllegalArgumentException("capacity < 0");
+        data = new Object[Math.max(capacity, DEFAULT_CAPACITY)];
+    }
+
+    // гарантировать вместимость
+    private void ensureCapacity(int min) {
+        if (min > data.length) {
+            int newCap = data.length + (data.length >> 1) + 1; // x1.5+1
+            if (newCap < min) newCap = min;
+            data = Arrays.copyOf(data, newCap);
+        }
+    }
+
+    public void add(E e) {
+        ensureCapacity(size + 1);
+        data[size++] = e;
+    }
+
+    public void add(int index, E e) {
+        checkIndexForAdd(index);
+        ensureCapacity(size + 1);
+        System.arraycopy(data, index, data, index + 1, size - index);
+        data[index] = e;
+        size++;
+    }
+
+    @SuppressWarnings("unchecked")
+    public E get(int index) {
+        checkIndex(index);
+        return (E) data[index];
+    }
+
+    @SuppressWarnings("unchecked")
+    public E set(int index, E e) {
+        checkIndex(index);
+        E old = (E) data[index];
+        data[index] = e;
+        return old;
+    }
+
+    @SuppressWarnings("unchecked")
+    public E remove(int index) {
+        checkIndex(index);
+        E old = (E) data[index];
+        int moved = size - index - 1;
+        if (moved > 0) System.arraycopy(data, index + 1, data, index, moved);
+        data[--size] = null;   // help GC
+        return old;
+    }
+
+    public boolean remove(Object o) {
+        int i = indexOf(o);
+        if (i < 0) return false;
+        remove(i);
+        return true;
+    }
+
+    public int indexOf(Object o) {
+        for (int i = 0; i < size; i++)
+            if (o == null ? data[i] == null : o.equals(data[i])) return i;
+        return -1;
+    }
+
+    public boolean contains(Object o) { return indexOf(o) >= 0; }
+    public int size() { return size; }
+    public boolean isEmpty() { return size == 0; }
+    public void clear() {
+        for (int i = 0; i < size; i++) data[i] = null;
+        size = 0;
+    }
+
+    private void checkIndex(int index) {
+        if (index < 0 || index >= size)
+            throw new IndexOutOfBoundsException("index=" + index + ", size=" + size);
+    }
+    private void checkIndexForAdd(int index) {
+        if (index < 0 || index > size)
+            throw new IndexOutOfBoundsException("index=" + index + ", size=" + size);
+    }
+
+    @Override public Iterator<E> iterator() {
+        return new Iterator<E>() {
+            int cursor = 0;
+            @Override public boolean hasNext() { return cursor < size; }
+            @SuppressWarnings("unchecked")
+            @Override public E next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                return (E) data[cursor++];
+            }
+        };
+    }
+
+    @Override public String toString() {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < size; i++) {
+            sb.append(data[i]);
+            if (i < size - 1) sb.append(", ");
+        }
+        return sb.append("]").toString();
+    }
+
+    // тест
+    public static void main(String[] args) {
+        MyArrayList<String> list = new MyArrayList<>(2);
+        list.add("A"); list.add("B"); list.add("C");
+        list.add(1, "X");
+        System.out.println("Список: " + list + ", size=" + list.size());
+        System.out.println("get(2)=" + list.get(2));
+        System.out.println("set(0,'Z') -> " + list.set(0, "Z"));
+        System.out.println("remove(1)  -> " + list.remove(1));
+        System.out.println("contains('C')=" + list.contains("C"));
+        System.out.println("indexOf('C')=" + list.indexOf("C"));
+        for (String s : list) System.out.println("  it: " + s);
+        list.clear();
+        System.out.println("После clear: " + list + ", isEmpty=" + list.isEmpty());
+    }
+}
